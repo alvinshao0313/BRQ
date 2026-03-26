@@ -14,3 +14,13 @@ bench_*/*
 .torch_inductor_cache
 benchmarks_output/*
 results/*
+CMakeCache.txt
+CPackConfig.cmake
+CPackSourceConfig.cmake
+cmake_install.cmake
+Makefile
+__pycache__/
+Llama-3.2-1B/
+AGENTS.md
+down.py
+fast-hadamard-transform/

@@ -121,6 +121,7 @@ if __name__ == "__main__":
                     "qutlass/csrc/gemm.cu",
                     "qutlass/csrc/gemm_ada.cu",
                     "qutlass/csrc/fused_quantize_mx.cu",
+                    "qutlass/csrc/fused_quantize_mx_no_transform.cu",
                     "qutlass/csrc/fused_quantize_mx_mask.cu",
                     "qutlass/csrc/fused_quantize_nv.cu",
                     "qutlass/csrc/fused_quantize_mx_sm100.cu",

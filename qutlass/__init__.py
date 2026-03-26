@@ -178,6 +178,26 @@ def fusedQuantizeMx(
         raise ValueError(f"invalid method {method!r}, must be 'quest' or 'abs_max'")
 
 
+def fusedQuantizeMxNoTransform(
+    a: torch.Tensor,
+    *,
+    method: Literal["abs_max"] = "abs_max",
+):
+    if a.dim() != 2:
+        raise ValueError("a must be 2D")
+    if method != "abs_max":
+        raise ValueError("fusedQuantizeMxNoTransform only supports method 'abs_max'")
+
+    padded_rows, padded_cols = get_padded_shape_mx(a)
+    xh_e2m1 = torch.empty(
+        a.size(0), a.size(1) // 2, dtype=torch.uint8, device=a.device
+    )
+    xh_e8m0 = torch.empty(
+        padded_rows, padded_cols, dtype=torch.float8_e8m0fnu, device=a.device
+    )
+    return qutlass._CUDA.fusedQuantizeMxNoTransformAbsMax(a, xh_e2m1, xh_e8m0)
+
+
 def fusedQuantizeNv(
     a: torch.Tensor,
     b: torch.Tensor,

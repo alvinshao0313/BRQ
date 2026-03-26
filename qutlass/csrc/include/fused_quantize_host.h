@@ -35,6 +35,10 @@ void fusedQuantizeMxAbsMax_host(torch::Tensor&       D,
                                 torch::Tensor const& A,
                                 torch::Tensor const& B);
 
+void fusedQuantizeMxNoTransformAbsMax_host(torch::Tensor&       D,
+                                           torch::Tensor&       D_sf,
+                                           torch::Tensor const& A);
+
 void fusedQuantizeMxQuestHad64_host(torch::Tensor&       D,
                                     torch::Tensor&       D_sf,
                                     torch::Tensor const& A,

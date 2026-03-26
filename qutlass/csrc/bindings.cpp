@@ -325,6 +325,31 @@ std::tuple<torch::Tensor, torch::Tensor> fusedQuantizeMxAbsMax(torch::Tensor con
     return std::make_tuple(OUT, OUT_sf);
 }
 
+std::tuple<torch::Tensor, torch::Tensor> fusedQuantizeMxNoTransformAbsMax(torch::Tensor const& A,
+                                                                          torch::Tensor& OUT,
+                                                                          torch::Tensor& OUT_sf)
+{
+    torch::checkAllContiguous("fusedQuantizeMxNoTransformAbsMax", {{A, "A", 0},
+                                                                       {OUT, "OUT", 1},
+                                                                       {OUT_sf, "OUT_sf", 2}});
+    torch::checkDeviceType("fusedQuantizeMxNoTransformAbsMax", {A, OUT, OUT_sf}, at::DeviceType::CUDA);
+    torch::checkAllSameGPU("fusedQuantizeMxNoTransformAbsMax", {{A, "A", 0},
+                                                                    {OUT, "OUT", 1},
+                                                                    {OUT_sf, "OUT_sf", 2}});
+    TORCH_CHECK(A.scalar_type() == at::kBFloat16, "A must be bf16");
+    TORCH_CHECK(OUT.scalar_type() == at::kByte, "OUT must be uint8");
+    TORCH_CHECK(OUT_sf.scalar_type() == at::kFloat8_e8m0fnu, "OUT_sf must be float8_e8m0fnu");
+    TORCH_CHECK(A.dim() == 2, "A must be 2D");
+    TORCH_CHECK(A.size(1) % 32 == 0, "A K-dim must be divisible by 32");
+    TORCH_CHECK(OUT.dim() == 2 && OUT.size(0) == A.size(0) && OUT.size(1) == A.size(1) / 2,
+                "OUT must have shape [A.size(0), A.size(1) / 2]");
+    TORCH_CHECK(OUT_sf.dim() == 2, "OUT_sf must be 2D");
+
+    fusedQuantizeMxNoTransformAbsMax_host(OUT, OUT_sf, A);
+
+    return std::make_tuple(OUT, OUT_sf);
+}
+
 std::tuple<torch::Tensor, torch::Tensor> fusedQuantizeNvQuest(torch::Tensor const& A,
                                                          torch::Tensor const& B,
                                                          torch::Tensor& OUT,
@@ -489,6 +514,7 @@ TORCH_LIBRARY(_qutlass_C, m) {
   m.def("fusedQuantizeMxQuest(Tensor A, Tensor R, Tensor OUT, Tensor OUT_sf) -> (Tensor, Tensor)");
   m.def("fusedQuantizeMxQuestWithMask(Tensor A, Tensor R, Tensor OUT, Tensor OUT_sf, Tensor OUT_mask) -> (Tensor, Tensor, Tensor)");
   m.def("fusedQuantizeMxAbsMax(Tensor A, Tensor R, Tensor OUT, Tensor OUT_sf) -> (Tensor, Tensor)");
+  m.def("fusedQuantizeMxNoTransformAbsMax(Tensor A, Tensor OUT, Tensor OUT_sf) -> (Tensor, Tensor)");
   m.def("fusedQuantizeNvQuest(Tensor A, Tensor R, Tensor OUT, Tensor OUT_sf, Tensor global_scale) -> (Tensor, Tensor)");
   m.def("fusedQuantizeNvAbsMax(Tensor A, Tensor R, Tensor OUT, Tensor OUT_sf, Tensor global_scale) -> (Tensor, Tensor)");
 
@@ -504,6 +530,7 @@ TORCH_LIBRARY_IMPL(_qutlass_C, CUDA, m) {
   m.impl("fusedQuantizeMxQuest",     TORCH_FN(QUTLASS::fusedQuantizeMxQuest));
   m.impl("fusedQuantizeMxQuestWithMask", TORCH_FN(QUTLASS::fusedQuantizeMxQuestWithMask));
   m.impl("fusedQuantizeMxAbsMax",    TORCH_FN(QUTLASS::fusedQuantizeMxAbsMax));
+  m.impl("fusedQuantizeMxNoTransformAbsMax", TORCH_FN(QUTLASS::fusedQuantizeMxNoTransformAbsMax));
   m.impl("fusedQuantizeNvQuest",     TORCH_FN(QUTLASS::fusedQuantizeNvQuest));
   m.impl("fusedQuantizeNvAbsMax",    TORCH_FN(QUTLASS::fusedQuantizeNvAbsMax));
 
@@ -528,6 +555,7 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m
     m.def("fusedQuantizeMxQuest",  &QUTLASS::fusedQuantizeMxQuest,  "fusedQuantizeMxQuest");
     m.def("fusedQuantizeMxQuestWithMask",  &QUTLASS::fusedQuantizeMxQuestWithMask,  "fusedQuantizeMxQuestWithMask");
     m.def("fusedQuantizeMxAbsMax", &QUTLASS::fusedQuantizeMxAbsMax, "fusedQuantizeMxAbsMax");
+    m.def("fusedQuantizeMxNoTransformAbsMax", &QUTLASS::fusedQuantizeMxNoTransformAbsMax, "fusedQuantizeMxNoTransformAbsMax");
     m.def("fusedQuantizeNvQuest",  &QUTLASS::fusedQuantizeNvQuest,  "fusedQuantizeNvQuest");
     m.def("fusedQuantizeNvAbsMax", &QUTLASS::fusedQuantizeNvAbsMax, "fusedQuantizeNvAbsMax");
 
